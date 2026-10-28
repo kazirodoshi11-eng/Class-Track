@@ -1,4 +1,5 @@
 import express from "express";
+import authRouter from "./authRouter.js";
 
 const router = express.Router();
 
@@ -8,11 +9,6 @@ router.get("/health", (req, res) => {
     message: "Class Tracker API is healthy",
   });
 });
-router.get("/name", (req, res) => {
-  res.status(300).json({
-    success: true,
-    message: "rodoshi",
-  });
-});
+router.use("/auth", authRouter);
 
 export default router;
