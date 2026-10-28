@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
 const routineSchema = new mongoose.Schema(
   {
@@ -45,4 +45,4 @@ const routineSchema = new mongoose.Schema(
 
 const Routine = mongoose.model("Routine", routineSchema);
 
-module.exports = Routine;
+export default Routine;

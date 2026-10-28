@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
 const topicProgressSchema = new mongoose.Schema(
   {
@@ -39,4 +39,4 @@ topicProgressSchema.index({ topic: 1 }, { unique: true });
 
 const TopicProgress = mongoose.model("TopicProgress", topicProgressSchema);
 
-module.exports = TopicProgress;
+export default TopicProgress;

@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
 const topicSchema = new mongoose.Schema(
   {
@@ -35,4 +35,4 @@ topicSchema.index({ course: 1, order: 1 }, { unique: true });
 
 const Topic = mongoose.model("Topic", topicSchema);
 
-module.exports = Topic;
+export default Topic;
