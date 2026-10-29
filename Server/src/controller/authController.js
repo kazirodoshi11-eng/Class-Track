@@ -18,3 +18,83 @@ export const registerUser = async (req, res) => {
     res.status(500).json({ message: "Error registering user", error });
   }
 };
+
+// Login User
+export const loginUser = async (req, res) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    return res.status(400).json({
+      message: "Email and password are required",
+    });
+  }
+
+  try {
+    const user = await userModel.findOne({ email });
+
+    if (!user || user.password !== password) {
+      return res.status(401).json({
+        message: "Invalid email or password",
+      });
+    }
+
+    res.status(200).json({
+      message: "Login successful",
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Error logging in",
+    });
+  }
+};
+// log out
+export const logoutUser = async (req, res) => {
+  res.status(200).json({
+    message: "Logout successful",
+  });
+};
+
+// update profile
+export const updateProfile = async (req, res) => {
+  const { userId, name } = req.body;
+
+  if (!userId || !name) {
+    return res.status(400).json({
+      message: "User ID and name are required",
+    });
+  }
+
+  try {
+    const user = await userModel.findByIdAndUpdate(
+      userId,
+      { name },
+      { new: true, runValidators: true },
+    );
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    res.status(200).json({
+      message: "Profile updated successfully",
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Error updating profile",
+    });
+  }
+};
