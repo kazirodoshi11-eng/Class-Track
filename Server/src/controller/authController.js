@@ -1,4 +1,6 @@
 import userModel from "../models/userModel.js";
+import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
 
 export const registerUser = async (req, res) => {
   const { name, email, password, role } = req.body;
@@ -11,7 +13,14 @@ export const registerUser = async (req, res) => {
     return res.status(400).json({ message: "User already exists" });
   }
   try {
-    const newUser = new userModel({ name, email, password, role });
+    const hashedPassword = await bcrypt.hash(password, 12);
+
+    const newUser = new userModel({
+      name,
+      email,
+      password: hashedPassword,
+      role,
+    });
     await newUser.save();
     res.status(201).json({ message: "User registered successfully" });
   } catch (error) {
@@ -32,11 +41,38 @@ export const loginUser = async (req, res) => {
   try {
     const user = await userModel.findOne({ email });
 
-    if (!user || user.password !== password) {
+    if (!user) {
       return res.status(401).json({
         message: "Invalid email or password",
       });
     }
+
+    const isPasswordValid = await bcrypt.compare(password, user.password);
+
+    if (!isPasswordValid) {
+      return res.status(401).json({
+        message: "Invalid email or password",
+      });
+    }
+
+    const token = jwt.sign(
+      {
+        userId: user._id,
+        role: user.role,
+      },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: process.env.JWT_EXPIRES_IN || "1d",
+      },
+    );
+
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 24 * 60 * 60 * 1000,
+      path: "/",
+    });
 
     res.status(200).json({
       message: "Login successful",

@@ -102,3 +102,49 @@ export const deleteSubject = async (req, res) => {
     });
   }
 };
+// get all subjects
+export const getAllSubjects = async (req, res) => {
+  try {
+    const subjects = await Course.find()
+      .populate("teacher", "name email")
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      message: "Subjects fetched successfully",
+      totalSubjects: subjects.length,
+      subjects,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      message: "Error fetching subjects",
+    });
+  }
+};
+// get single subject
+export const getSingleSubject = async (req, res) => {
+  const { subjectId } = req.params;
+
+  try {
+    const subject = await Course.findById(subjectId).populate(
+      "teacher",
+      "name email",
+    );
+
+    if (!subject) {
+      return res.status(404).json({
+        message: "Subject not found",
+      });
+    }
+
+    res.status(200).json({
+      message: "Subject fetched successfully",
+      subject,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      message: "Error fetching subject",
+    });
+  }
+};
