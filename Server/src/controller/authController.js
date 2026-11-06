@@ -5,29 +5,102 @@ import jwt from "jsonwebtoken";
 export const registerUser = async (req, res) => {
   const { name, email, password, role } = req.body;
 
+  // Check required fields
   if (!name || !email || !password || !role) {
-    return res.status(400).json({ message: "All fields are required" });
+    return res.status(400).json({
+      message: "All fields are required",
+    });
   }
-  const existingUser = await userModel.findOne({ email });
-  if (existingUser) {
-    return res.status(400).json({ message: "User already exists" });
+
+  // Check data types
+  if (
+    typeof name !== "string" ||
+    typeof email !== "string" ||
+    typeof password !== "string" ||
+    typeof role !== "string"
+  ) {
+    return res.status(400).json({
+      message: "Invalid input types",
+    });
   }
+
+  // Check name
+  if (!name.trim()) {
+    return res.status(400).json({
+      message: "Name cannot be empty",
+    });
+  }
+
+  // Check email format
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  if (!emailRegex.test(email.trim())) {
+    return res.status(400).json({
+      message: "Please enter a valid email",
+    });
+  }
+
+  // Check password length
+  if (password.length < 6) {
+    return res.status(400).json({
+      message: "Password must be at least 6 characters",
+    });
+  }
+
+  // Check role
+  if (!["teacher", "student"].includes(role)) {
+    return res.status(400).json({
+      message: "Invalid role",
+    });
+  }
+
   try {
+    const normalizedEmail = email.trim().toLowerCase();
+
+    // Check existing user
+    const existingUser = await userModel.findOne({
+      email: normalizedEmail,
+    });
+
+    if (existingUser) {
+      return res.status(409).json({
+        message: "User already exists",
+      });
+    }
+
+    // Hash password
     const hashedPassword = await bcrypt.hash(password, 12);
 
     const newUser = new userModel({
-      name,
-      email,
+      name: name.trim(),
+      email: normalizedEmail,
       password: hashedPassword,
       role,
     });
+
     await newUser.save();
-    res.status(201).json({ message: "User registered successfully" });
+
+    res.status(201).json({
+      message: "User registered successfully",
+    });
   } catch (error) {
-    res.status(500).json({ message: "Error registering user", error });
+    if (error.code === 11000) {
+      return res.status(409).json({
+        message: "User already exists",
+      });
+    }
+
+    if (error.name === "ValidationError") {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+
+    res.status(500).json({
+      message: "Error registering user",
+    });
   }
 };
-
 // Login User
 export const loginUser = async (req, res) => {
   const { email, password } = req.body;
@@ -91,6 +164,13 @@ export const loginUser = async (req, res) => {
 };
 // log out
 export const logoutUser = async (req, res) => {
+  res.clearCookie("token", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+  });
+
   res.status(200).json({
     message: "Logout successful",
   });
