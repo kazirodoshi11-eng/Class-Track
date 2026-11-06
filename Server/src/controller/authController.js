@@ -102,17 +102,46 @@ export const registerUser = async (req, res) => {
   }
 };
 // Login User
+
 export const loginUser = async (req, res) => {
   const { email, password } = req.body;
 
+  // Check required fields
   if (!email || !password) {
     return res.status(400).json({
       message: "Email and password are required",
     });
   }
 
+  // Check data types
+  if (typeof email !== "string" || typeof password !== "string") {
+    return res.status(400).json({
+      message: "Invalid input types",
+    });
+  }
+
+  // Check email format
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  if (!emailRegex.test(email.trim())) {
+    return res.status(400).json({
+      message: "Please enter a valid email",
+    });
+  }
+
+  // Check password is not empty
+  if (!password.trim()) {
+    return res.status(400).json({
+      message: "Password cannot be empty",
+    });
+  }
+
   try {
-    const user = await userModel.findOne({ email });
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const user = await userModel.findOne({
+      email: normalizedEmail,
+    });
 
     if (!user) {
       return res.status(401).json({
@@ -162,6 +191,7 @@ export const loginUser = async (req, res) => {
     });
   }
 };
+
 // log out
 export const logoutUser = async (req, res) => {
   res.clearCookie("token", {
@@ -178,18 +208,18 @@ export const logoutUser = async (req, res) => {
 
 // update profile
 export const updateProfile = async (req, res) => {
-  const { userId, name } = req.body;
+  const { name } = req.body;
 
-  if (!userId || !name) {
+  if (typeof name !== "string" || !name.trim()) {
     return res.status(400).json({
-      message: "User ID and name are required",
+      message: "Valid name is required",
     });
   }
 
   try {
     const user = await userModel.findByIdAndUpdate(
-      userId,
-      { name },
+      req.user.userId,
+      { name: name.trim() },
       { new: true, runValidators: true },
     );
 

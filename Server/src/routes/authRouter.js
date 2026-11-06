@@ -13,7 +13,7 @@ authRouter.post("/registration", registerUser);
 authRouter.post("/login", loginUser);
 authRouter.post("/logout", logoutUser);
 // update profile
-authRouter.patch("/update-profile", updateProfile);
+authRouter.patch("/update-profile", verifyToken, updateProfile);
 export default authRouter;
 
 // Protected test route
